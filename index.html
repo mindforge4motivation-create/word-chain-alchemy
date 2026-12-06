@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0d111a" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Word Alchemy" />
+  <link rel="manifest" href="./manifest.json" />
+  <title>Word-Chain Alchemy</title>
+  <style>
+    :root {
+      --bg: #0d111a;
+      --panel: #161f30;
+      --panel-2: #1f2b42;
+      --text: #f3f6fc;
+      --muted: #9fb0cc;
+      --teal: #14b8a6;
+      --amber: #f59e0b;
+      --gold: #facc15;
+      --rose: #fb7185;
+      --border: #2c3b57;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      background: radial-gradient(circle at top, #172238 0%, var(--bg) 65%);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      justify-content: center;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    .app {
+      width: 100%;
+      max-width: 440px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 12px;
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 8px 10px;
+    }
+
+    select, button {
+      font-family: inherit;
+      color: var(--text);
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 10px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    .status-pill {
+      font-size: 0.75rem;
+      color: var(--muted);
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .target-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .target-word {
+      font-size: 1.5rem;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      color: var(--gold);
+      margin: 4px 0;
+    }
+
+    .rule-note {
+      font-size: 0.8rem;
+      color: var(--amber);
+      min-height: 1.1em;
+    }
+
+    .cauldron-box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .cauldron-msg {
+      font-size: 0.82rem;
+      color: var(--muted);
+      text-align: center;
+      min-height: 1.2em;
+    }
+
+    .chains {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 8px;
+    }
+
+    .chain-lane {
+      background: var(--panel);
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .chain-lane.active {
+      border-color: var(--teal);
+    }
+
+    .chain-lane.done {
+      border-color: var(--gold);
+    }
+
+    .history {
+      font-size: 0.72rem;
+      color: var(--muted);
+      max-height: 54px;
+      overflow-y: auto;
+      line-height: 1.35;
+    }
+
+    .word-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      min-height: 38px;
+    }
+
+    .word-row.shake {
+      animation: shake 0.28s ease;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      75% { transform: translateX(6px); }
+    }
+
+    .letter-tile {
+      width: 32px;
+      height: 36px;
+      border-radius: 8px;
+      background: var(--panel-2);
+      border: 1px solid #435880;
+      font-weight: 800;
+      font-size: 1rem;
+      display: grid;
+      place-items: center;
+      padding: 0;
+    }
+
+    .letter-tile.selected {
+      background: var(--teal);
+      color: #071312;
+      border-color: #5eead4;
+    }
+
+    .slot-btn {
+      width: 20px;
+      height: 28px;
+      padding: 0;
+      font-size: 0.78rem;
+      color: var(--teal);
+      background: rgba(20, 184, 166, 0.12);
+      border: 1px dashed rgba(20, 184, 166, 0.5);
+      border-radius: 6px;
+    }
+
+    .controls-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    .tray {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 5px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 8px;
+    }
+
+    .tray-key {
+      padding: 8px 0;
+      font-size: 0.9rem;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    .tray-key.banned {
+      opacity: 0.28;
+      text-decoration: line-through;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="top-bar">
+      <select id="levelSelect" aria-label="Select Lab Level"></select>
+      <span class="status-pill" id="movesPill">Moves: 0 / Par 4</span>
+      <button id="audioBtn" type="button" aria-label="Toggle Sound">🔊</button>
+    </div>
+
+    <div class="target-card">
+      <div id="labTitle" style="font-size:0.78rem;color:var(--muted);"></div>
+      <div class="target-word" id="targetWord">WARM</div>
+      <div class="rule-note" id="ruleNote"></div>
+    </div>
+
+    <div class="cauldron-box">
+      <svg width="110" height="64" viewBox="0 0 110 64" aria-hidden="true">
+        <rect x="40" y="4" width="30" height="10" rx="3" fill="#475569" />
+        <ellipse cx="55" cy="40" rx="34" ry="20" fill="#1e293b" stroke="#64748b" stroke-width="2" />
+        <ellipse id="liquidEl" cx="55" cy="36" rx="26" ry="11" fill="#14b8a6" />
+      </svg>
+      <div class="cauldron-msg" id="cauldronMsg">Tap a letter to swap, or use + to insert.</div>
+    </div>
+
+    <div class="chains" id="chainsContainer"></div>
+
+    <div class="controls-bar">
+      <button id="undoBtn" type="button">↩ Undo</button>
+      <button id="dropBtn" type="button">− Drop</button>
+      <button id="hintBtn" type="button">💡 Hint</button>
+      <button id="resetBtn" type="button">↻ Reset</button>
+    </div>
+
+    <div class="tray" id="trayContainer"></div>
+    <div class="status-pill" id="pwaStatus" style="text-align:center;">Checking offline cache...</div>
+  </div>
+
+  <script>
+    const DICTIONARY = new Set([
+      "COLD","CORD","CARD","WARD","WARM","FIRE","FARE","FARM",
+      "WOOD","WORD","CARP","CAMP","SPARK","PARK","PART","CART",
+      "SAND","BAND","BALD","BOLD","GOLD","WAVE","CAVE","CARE","CORE","CORN","COIN",
+      "LOCK","ROCK","ROOK","DOCK","DORK","CORK","CODE","DATA","DART","TART",
+      "STAR","STIR","SIR","SIT","BIT","OBIT","ORBIT","MOON","BOON","BOOT","BOT",
+      "SHIP","SHOP","SHOT","SOT","CAT","BAT","HAT","MAT","RAT","SAT","POT","COT","LOT","DOT","HOT",
+      "LIVE","LOVE","MOVE","DOVE","COVE","TIME","LIME","DIME","MIME","LINE","MINE","NINE","PINE","WINE"
+    ]);
+
+    const LEVELS = [
+      {
+        name: "Lab 1 • Weather Lab",
+        target: "WARM",
+        par: 4,
+        banned: [],
+        hintText: "Try COLD → CORD → CARD → WARD → WARM, and FIRE → FARE → FARM → WARM.",
+        chains: [
+          { label: "Chain A", start: "COLD" },
+          { label: "Chain B", start: "FIRE" }
+        ]
+      },
+      {
+        name: "Lab 2 • Camping Gear",
+        target: "CAMP",
+        par: 5,
+        banned: [],
+        hintText: "Route both WOOD and SPARK toward CARP, then swap R to M for CAMP.",
+        chains: [
+          { label: "Chain A", start: "WOOD" },
+          { label: "Chain B", start: "SPARK" }
+        ]
+      },
+      {
+        name: "Lab 3 • Ocean Twin",
+        target: "GOLD + COIN",
+        par: 6,
+        banned: [],
+        hintText: "Turn SAND into GOLD on Chain A, and WAVE into COIN on Chain B.",
+        chains: [
+          { label: "Chain A", start: "SAND" },
+          { label: "Chain B", start: "WAVE" }
+        ]
+      },
+      {
+        name: "Lab 4 • Cyber Vault (No E)",
+        target: "CODE",
+        par: 6,
+        banned: ["E"],
+        hintText: "Avoid E until the final step: turn LOCK and DART into CORD, then swap R → E.",
+        chains: [
+          { label: "Chain A", start: "LOCK" },
+          { label: "Chain B", start: "DART" }
+        ]
+      },
+      {
+        name: "Lab 5 • Space Boss",
+        target: "ORBIT",
+        par: 9,
+        banned: [],
+        hintText: "Funnel STAR, MOON, and SHIP into BIT, then add O and R to make ORBIT.",
+        chains: [
+          { label: "Chain A", start: "STAR" },
+          { label: "Chain B", start: "MOON" },
+          { label: "Chain C", start: "SHIP" }
+        ]
+      }
+    ];
+
+    let currentLevelIdx = 0;
+    let activeChainIdx = 0;
+    let selectedCharIdx = null;
+    let insertCharIdx = null;
+    let moves = 0;
+    let soundOn = true;
+    let stateHistory = [];
+    let chainStates = [];
+    let audioCtx = null;
+
+    function playTone(freq, type = "sine", duration = 0.12) {
+      if (!soundOn) return;
+      try {
+        audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (_) {}
+    }
+
+    function snapshot() {
+      return {
+        moves,
+        activeChainIdx,
+        chains: chainStates.map((c) => ({ word: c.word, history: [...c.history] }))
+      };
+    }
+
+    function loadLevel(idx) {
+      currentLevelIdx = idx;
+      const lvl = LEVELS[idx];
+      activeChainIdx = 0;
+      selectedCharIdx = null;
+      insertCharIdx = null;
+      moves = 0;
+      stateHistory = [];
+      chainStates = lvl.chains.map((c) => ({
+        label: c.label,
+        word: c.start,
+        history: [c.start]
+      }));
+      document.getElementById("labTitle").textContent = lvl.name;
+      document.getElementById("targetWord").textContent = lvl.target;
+      document.getElementById("ruleNote").textContent = lvl.banned.length
+        ? "Banned Rune: " + lvl.banned.join(", ")
+        : "Single-letter Swap, +Add, or −Drop";
+      document.getElementById("cauldronMsg").textContent = "Tap a letter to swap, or tap + to insert.";
+      render();
+    }
+
+    function isChainComplete(chainWord, lvl) {
+      if (lvl.target.includes("+")) {
+        const parts = lvl.target.split("+").map((s) => s.trim());
+        return parts.includes(chainWord);
+      }
+      return chainWord === lvl.target;
+    }
+
+    function checkWin() {
+      const lvl = LEVELS[currentLevelIdx];
+      if (lvl.target.includes("+")) {
+        const parts = lvl.target.split("+").map((s) => s.trim());
+        const words = chainStates.map((c) => c.word);
+        return parts.every((p) => words.includes(p));
+      }
+      return chainStates.every((c) => c.word === lvl.target);
+    }
+
+    function applyCandidate(newWord, shakeRowEl) {
+      const lvl = LEVELS[currentLevelIdx];
+      const upper = newWord.toUpperCase();
+      if (upper.length < 2 || upper.length > 7) return;
+
+      for (const bad of lvl.banned) {
+        if (upper.includes(bad)) {
+          playTone(170, "sawtooth", 0.16);
+          shakeRowEl?.classList.add("shake");
+          setTimeout(() => shakeRowEl?.classList.remove("shake"), 300);
+          document.getElementById("cauldronMsg").textContent = `Blocked: ${bad} is banned in this lab.`;
+          return;
+        }
+      }
+
+      if (!DICTIONARY.has(upper)) {
+        playTone(190, "triangle", 0.14);
+        shakeRowEl?.classList.add("shake");
+        setTimeout(() => shakeRowEl?.classList.remove("shake"), 300);
+        document.getElementById("cauldronMsg").textContent = `"${upper}" is not in the lab dictionary.`;
+        return;
+      }
+
+      const chain = chainStates[activeChainIdx];
+      if (upper === chain.word) return;
+
+      stateHistory.push(snapshot());
+      chain.word = upper;
+      chain.history.push(upper);
+      moves += 1;
+      selectedCharIdx = null;
+      insertCharIdx = null;
+      playTone(440 + moves * 35, "sine", 0.12);
+
+      if (checkWin()) {
+        playTone(660, "triangle", 0.25);
+        document.getElementById("cauldronMsg").textContent = `Fused in ${moves} moves (Par ${lvl.par})!`;
+      } else {
+        document.getElementById("cauldronMsg").textContent = `Mutated to ${upper}.`;
+      }
+      render();
+    }
+
+    function handleTrayLetter(letter) {
+      const lvl = LEVELS[currentLevelIdx];
+      if (lvl.banned.includes(letter)) return;
+      const chain = chainStates[activeChainIdx];
+      const rowEl = document.getElementById(`row-${activeChainIdx}`);
+
+      if (insertCharIdx !== null) {
+        const next = chain.word.slice(0, insertCharIdx) + letter + chain.word.slice(insertCharIdx);
+        applyCandidate(next, rowEl);
+      } else if (selectedCharIdx !== null) {
+        const next =
+          chain.word.slice(0, selectedCharIdx) +
+          letter +
+          chain.word.slice(selectedCharIdx + 1);
+        applyCandidate(next, rowEl);
+      } else {
+        document.getElementById("cauldronMsg").textContent = "Select a letter tile or a + slot first.";
+      }
+    }
+
+    function render() {
+      const lvl = LEVELS[currentLevelIdx];
+      document.getElementById("movesPill").textContent = `Moves: ${moves} / Par ${lvl.par}`;
+
+      const liquid = document.getElementById("liquidEl");
+      liquid.setAttribute("fill", checkWin() ? "#facc15" : moves > 0 ? "#f59e0b" : "#14b8a6");
+
+      const container = document.getElementById("chainsContainer");
+      container.innerHTML = "";
+
+      chainStates.forEach((chain, cIdx) => {
+        const lane = document.createElement("div");
+        const done = isChainComplete(chain.word, lvl);
+        lane.className = `chain-lane ${cIdx === activeChainIdx ? "active" : ""} ${done ? "done" : ""}`;
+        lane.onclick = () => {
+          activeChainIdx = cIdx;
+          selectedCharIdx = null;
+          insertCharIdx = null;
+          render();
+        };
+
+        const header = document.createElement("div");
+        header.style.fontSize = "0.78rem";
+        header.style.fontWeight = "700";
+        header.style.color = done ? "var(--gold)" : "var(--muted)";
+        header.textContent = `${chain.label}${done ? " ✓" : ""}`;
+        lane.appendChild(header);
+
+        const hist = document.createElement("div");
+        hist.className = "history";
+        hist.textContent = chain.history.join(" → ");
+        lane.appendChild(hist);
+
+        const row = document.createElement("div");
+        row.className = "word-row";
+        row.id = `row-${cIdx}`;
+
+        for (let i = 0; i <= chain.word.length; i++) {
+          if (cIdx === activeChainIdx) {
+            const slot = document.createElement("button");
+            slot.type = "button";
+            slot.className = "slot-btn";
+            slot.textContent = insertCharIdx === i ? "●" : "+";
+            slot.title = "Insert letter here";
+            slot.onclick = (e) => {
+              e.stopPropagation();
+              activeChainIdx = cIdx;
+              selectedCharIdx = null;
+              insertCharIdx = insertCharIdx === i ? null : i;
+              render();
+            };
+            row.appendChild(slot);
+          }
+
+          if (i < chain.word.length) {
+            const tile = document.createElement("button");
+            tile.type = "button";
+            const isSel = cIdx === activeChainIdx && selectedCharIdx === i;
+            tile.className = `letter-tile ${isSel ? "selected" : ""}`;
+            tile.textContent = chain.word[i];
+            tile.onclick = (e) => {
+              e.stopPropagation();
+              activeChainIdx = cIdx;
+              insertCharIdx = null;
+              selectedCharIdx = selectedCharIdx === i ? null : i;
+              render();
+            };
+            row.appendChild(tile);
+          }
+        }
+
+        lane.appendChild(row);
+        container.appendChild(lane);
+      });
+
+      const tray = document.getElementById("trayContainer");
+      tray.innerHTML = "";
+      "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").forEach((ch) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        const banned = lvl.banned.includes(ch);
+        btn.className = `tray-key ${banned ? "banned" : ""}`;
+        btn.textContent = ch;
+        btn.disabled = banned;
+        btn.onclick = () => handleTrayLetter(ch);
+        tray.appendChild(btn);
+      });
+    }
+
+    const levelSelect = document.getElementById("levelSelect");
+    LEVELS.forEach((lvl, i) => {
+      const opt = document.createElement("option");
+      opt.value = i;
+      opt.textContent = lvl.name;
+      levelSelect.appendChild(opt);
+    });
+    levelSelect.onchange = (e) => loadLevel(Number(e.target.value));
+
+    document.getElementById("undoBtn").onclick = () => {
+      if (!stateHistory.length) return;
+      const prev = stateHistory.pop();
+      moves = prev.moves;
+      activeChainIdx = prev.activeChainIdx;
+      chainStates = prev.chains;
+      selectedCharIdx = null;
+      insertCharIdx = null;
+      playTone(320, "sine", 0.1);
+      render();
+    };
+
+    document.getElementById("dropBtn").onclick = () => {
+      const chain = chainStates[activeChainIdx];
+      if (selectedCharIdx === null || chain.word.length <= 2) return;
+      const next =
+        chain.word.slice(0, selectedCharIdx) + chain.word.slice(selectedCharIdx + 1);
+      applyCandidate(next, document.getElementById(`row-${activeChainIdx}`));
+    };
+
+    document.getElementById("hintBtn").onclick = () => {
+      document.getElementById("cauldronMsg").textContent = LEVELS[currentLevelIdx].hintText;
+    };
+
+    document.getElementById("resetBtn").onclick = () => loadLevel(currentLevelIdx);
+
+    document.getElementById("audioBtn").onclick = (e) => {
+      soundOn = !soundOn;
+      e.target.textContent = soundOn ? "🔊" : "🔇";
+    };
+
+    loadLevel(0);
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker
+          .register("./sw.js")
+          .then(() => {
+            document.getElementById("pwaStatus").textContent =
+              "Offline ready • Add to Home Screen to install";
+          })
+          .catch(() => {
+            document.getElementById("pwaStatus").textContent =
+              "Host over HTTPS/localhost to enable offline PWA install";
+          });
+      });
+    }
+  </script>
+</body>
+</html>
